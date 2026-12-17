@@ -26,7 +26,7 @@ async function runTask(ecs, clusterName, taskDefArn, waitForMinutes, enableECSMa
 
   const waitForTask = core.getInput('wait-for-task-stopped', { required: false }) || 'false';
   const startedBy = core.getInput('run-task-started-by', { required: false }) || 'GitHub-Actions';
-  const launchType = core.getInput('run-task-launch-type', { required: false }) || 'FARGATE';
+  const launchType = core.getInput('run-task-launch-type', { required: false }) || null;
   const subnetIds = core.getInput('run-task-subnets', { required: false }) || '';
   const securityGroupIds = core.getInput('run-task-security-groups', { required: false }) || '';
   const containerOverrides = JSON.parse(core.getInput('run-task-container-overrides', { required: false }) || '[]');
@@ -62,6 +62,10 @@ async function runTask(ecs, clusterName, taskDefArn, waitForMinutes, enableECSMa
     } else {
       core.warning(`run-task-managed-ebs-volume-name provided without run-task-managed-ebs-volume value. VolumeConfigurations property will not be included in the RunTask API call`);
     }
+  }
+
+  if (capacityProviderStrategy.length === 0 && launchType === null) {
+    core.info('No run-task-launch-type or run-task-capacity-provider-strategy specified; ECS will use the cluster default capacity provider strategy.');
   }
 
   const runTaskResponse = await ecs.runTask({
