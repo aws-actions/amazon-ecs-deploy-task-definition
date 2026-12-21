@@ -1533,6 +1533,89 @@ describe('Deploy to ECS', () => {
         expect(core.setOutput).toHaveBeenNthCalledWith(2, 'run-task-arn', ["arn:aws:ecs:fake-region:account_id:task/arn"]);
     });
 
+    test('run task with empty launch type omits launchType to use cluster default capacity provider', async () => {
+        core.getInput = jest
+            .fn(input => {
+                if (input === 'task-definition') return 'task-definition.json';
+                if (input === 'cluster') return 'somecluster';
+                if (input === 'enable-ecs-managed-tags') return 'false';
+                if (input === 'run-task') return 'true';
+                if (input === 'wait-for-task-stopped') return 'false';
+                if (input === 'run-task-started-by') return 'someJoe';
+                if (input === 'run-task-launch-type') return '';
+                if (input === 'run-task-subnets') return 'a,b';
+                if (input === 'run-task-security-groups') return 'c,d';
+                if (input === 'run-task-container-overrides') return '[]';
+                if (input === 'run-task-assign-public-IP') return 'DISABLED';
+                if (input === 'run-task-tags') return '[]';
+                if (input === 'run-task-capacity-provider-strategy') return '[]';
+                if (input === 'run-task-managed-ebs-volume-name') return '';
+                if (input === 'run-task-managed-ebs-volume') return '{}';
+                return '';
+            });
+
+        await run();
+        expect(core.setFailed).toHaveBeenCalledTimes(0);
+
+        expect(mockEcsRegisterTaskDef).toHaveBeenNthCalledWith(1, { family: 'task-def-family' });
+        expect(core.setOutput).toHaveBeenNthCalledWith(1, 'task-definition-arn', 'task:def:arn');
+        expect(mockRunTask).toHaveBeenCalledWith({
+            startedBy: 'someJoe',
+            cluster: 'somecluster',
+            capacityProviderStrategy: null,
+            launchType: null,
+            taskDefinition: 'task:def:arn',
+            overrides: { containerOverrides: [] },
+            networkConfiguration: { awsvpcConfiguration: { subnets: ['a', 'b'], securityGroups: ['c', 'd'], assignPublicIp: "DISABLED" } },
+            enableECSManagedTags: false,
+            tags: [],
+            volumeConfigurations: []
+        });
+        expect(core.info).toHaveBeenCalledWith(
+            'No run-task-launch-type or run-task-capacity-provider-strategy specified; ECS will use the cluster default capacity provider strategy.'
+        );
+        expect(core.setOutput).toHaveBeenNthCalledWith(2, 'run-task-arn', ["arn:aws:ecs:fake-region:account_id:task/arn"]);
+    });
+
+    test('run task with capacity provider strategy ignores default FARGATE launch type', async () => {
+        core.getInput = jest
+            .fn(input => {
+                if (input === 'task-definition') return 'task-definition.json';
+                if (input === 'cluster') return 'somecluster';
+                if (input === 'run-task') return 'true';
+                if (input === 'run-task-launch-type') return 'FARGATE';
+                if (input === 'run-task-capacity-provider-strategy') return '[{"capacityProvider":"FARGATE_SPOT","weight":1}]';
+                if (input === 'run-task-container-overrides') return '[]';
+                if (input === 'run-task-tags') return '[]';
+                if (input === 'run-task-managed-ebs-volume-name') return '';
+                if (input === 'run-task-managed-ebs-volume') return '{}';
+                return '';
+            });
+
+        await run();
+        expect(core.setFailed).toHaveBeenCalledTimes(0);
+
+        expect(mockRunTask).toHaveBeenCalledWith({
+            startedBy: 'GitHub-Actions',
+            cluster: 'somecluster',
+            capacityProviderStrategy: [{ capacityProvider: 'FARGATE_SPOT', weight: 1 }],
+            launchType: null,
+            taskDefinition: 'task:def:arn',
+            overrides: { containerOverrides: [] },
+            networkConfiguration: null,
+            enableECSManagedTags: null,
+            tags: [],
+            volumeConfigurations: []
+        });
+    });
+
+    test('action.yml defaults run-task-launch-type to FARGATE', () => {
+        const realFs = jest.requireActual('fs');
+        const yaml = require('yaml');
+        const actionConfig = yaml.parse(realFs.readFileSync(path.join(__dirname, 'action.yml'), 'utf8'));
+        expect(actionConfig.inputs['run-task-launch-type'].default).toBe('FARGATE');
+    });
+
     test('run task and service ', async () => {
         core.getInput = jest.fn(input => {
             if (input === 'task-definition') return 'task-definition.json';

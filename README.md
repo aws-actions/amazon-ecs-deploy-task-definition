@@ -344,7 +344,7 @@ In the following example, the service would not be updated until the ad-hoc task
 ```
 
 Overrides and VPC networking options are available as well. See [action.yml](action.yml) for more details. The `FARGATE`
-launch type requires `awsvpc` network mode in your task definition and you must specify a network configuration.
+launch type requires `awsvpc` network mode in your task definition and you must specify a network configuration. To run a task using the cluster's default capacity provider strategy instead of `FARGATE`, set `run-task-launch-type: ''` and leave `run-task-capacity-provider-strategy` unset.
 
 ### Tags
 
