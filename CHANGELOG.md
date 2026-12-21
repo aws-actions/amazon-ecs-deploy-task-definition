@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.6.5](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/compare/v2.6.4...v2.6.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* default waiter max delay to 120 seconds ([#890](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/issues/890)) ([d8e48f9](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/commit/d8e48f9b92018e6d33be2be355f5528d53a35e6a)), closes [#872](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/issues/872)
+
 ### [2.6.4](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/compare/v2.6.3...v2.6.4) (2026-10-09)
 
 ### [2.6.3](https://github.com/aws-actions/amazon-ecs-deploy-task-definition/compare/v2.6.2...v2.6.3) (2026-07-01)
