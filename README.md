@@ -329,6 +329,8 @@ The minimal permissions require access to CodeDeploy:
 
 For services which need an initialization task, such as database migrations, or ECS tasks that are run without a service, additional configuration can be added to trigger an ad-hoc task run. When combined with GitHub Action's `on: schedule` triggers, runs can also be scheduled without EventBridge.
 
+Both examples use the default Fargate launch type. Replace the subnet and security group IDs with values from your VPC. These inputs configure the standalone task and do not change the service network configuration.
+
 In the following example, the service would not be updated until the ad-hoc task exits successfully.
 
 ```yaml
@@ -340,6 +342,8 @@ In the following example, the service would not be updated until the ad-hoc task
         cluster: my-cluster
         wait-for-service-stability: true
         run-task: true
+        run-task-subnets: subnet-0123456789abcdef0,subnet-0fedcba9876543210
+        run-task-security-groups: sg-0123456789abcdef0
         wait-for-task-stopped: true
 ```
 
@@ -362,6 +366,8 @@ To tag your tasks:
         cluster: my-cluster
         wait-for-service-stability: true
         run-task: true
+        run-task-subnets: subnet-0123456789abcdef0,subnet-0fedcba9876543210
+        run-task-security-groups: sg-0123456789abcdef0
         enable-ecs-managed-tags: true
         run-task-tags: '[{"key": "project", "value": "myproject"}]'
         wait-for-task-stopped: true
