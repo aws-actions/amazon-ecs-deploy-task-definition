@@ -44,6 +44,7 @@ async function runTask(ecs, clusterName, taskDefArn, waitForMinutes, enableECSMa
   const capacityProviderStrategy = JSON.parse(core.getInput('run-task-capacity-provider-strategy', { required: false }) || '[]');
   const runTaskManagedEBSVolumeName = core.getInput('run-task-managed-ebs-volume-name', { required: false }) || '';
   const runTaskManagedEBSVolume = core.getInput('run-task-managed-ebs-volume', { required: false }) || '{}';
+  const runTaskWaitForMinutes = parseInt(core.getInput('run-task-wait-for-minutes', { required: false })) || waitForMinutes;
 
   let awsvpcConfiguration = {}
 
@@ -105,7 +106,7 @@ async function runTask(ecs, clusterName, taskDefArn, waitForMinutes, enableECSMa
 
   // Wait for task to end
   if (waitForTask && waitForTask.toLowerCase() === "true") {
-    await waitForTasksStopped(ecs, clusterName, taskArns, waitForMinutes, waitMaxDelaySeconds)
+    await waitForTasksStopped(ecs, clusterName, taskArns, runTaskWaitForMinutes, waitMaxDelaySeconds)
     await tasksExitCode(ecs, clusterName, taskArns)
   } else {
     core.debug('Not waiting for the task to stop');
