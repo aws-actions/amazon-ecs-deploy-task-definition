@@ -343,6 +343,46 @@ In the following example, the service would not be updated until the ad-hoc task
         wait-for-task-stopped: true
 ```
 
+### Setting a separate wait time for the task
+
+A deployment that runs an ad-hoc task has two waits:
+
+1. **Task wait:** how long the action waits for the ad-hoc task to stop.
+2. **Service wait:** how long the action waits for the service to become stable.
+
+By default, `wait-for-minutes` sets the limit for both. These steps often need different amounts of time. For example, a database migration can take much longer than starting a new version of a service.
+
+Use `run-task-wait-for-minutes` to set a separate limit for the task:
+
+```yaml
+    - name: Deploy to Amazon ECS
+      uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+      with:
+        task-definition: task-definition.json
+        service: my-service
+        cluster: my-cluster
+        wait-for-service-stability: true
+        wait-for-minutes: 10
+        run-task: true
+        wait-for-task-stopped: true
+        run-task-wait-for-minutes: 60
+```
+
+In this example, the action waits up to 60 minutes for the task to stop. If the task succeeds, the action then updates the service and waits up to 10 minutes for it to become stable. These are maximum times: each step continues as soon as it finishes.
+
+| Inputs that are set | Task wait | Service wait |
+|---|---|---|
+| Both inputs | `run-task-wait-for-minutes` | `wait-for-minutes` |
+| Only `wait-for-minutes` | `wait-for-minutes` | `wait-for-minutes` |
+| Neither input | 30 minutes | 30 minutes |
+
+Keep in mind:
+
+- `run-task-wait-for-minutes` is optional. Existing workflows work as before.
+- It applies only when `wait-for-task-stopped` is `true`.
+- The maximum wait for the task is 360 minutes (6 hours).
+- Your AWS credentials must stay valid for the whole deployment. Role credentials from `aws-actions/configure-aws-credentials` last 1 hour by default. For longer deployments, increase its `role-duration-seconds` input, within the maximum session duration of the IAM role.
+
 Overrides and VPC networking options are available as well. See [action.yml](action.yml) for more details. The `FARGATE`
 launch type requires `awsvpc` network mode in your task definition and you must specify a network configuration.
 

@@ -85,6 +85,9 @@ inputs:
   wait-for-task-stopped:
     description: 'Whether to wait for the task to stop when running it outside of a service. Will default to not wait.'
     required: false
+  run-task-wait-for-minutes:
+    description: 'How long to wait for the task to stop when running it outside of a service, in minutes (max: 6 hours). Only applied if wait-for-task-stopped is "true". Will default to the value of wait-for-minutes.'
+    required: false
   enable-ecs-managed-tags:
     description: "Determines whether to turn on Amazon ECS managed tags 'aws:ecs:serviceName' and 'aws:ecs:clusterName' for the tasks in the service."
     required: false

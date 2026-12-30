@@ -1687,6 +1687,80 @@ describe('Deploy to ECS', () => {
         );
     });
 
+    describe('run-task-wait-for-minutes', () => {
+        const runTaskInputs = {
+            'task-definition': 'task-definition.json',
+            'cluster': 'somecluster',
+            'run-task': 'true',
+            'wait-for-task-stopped': 'true'
+        };
+
+        function mockInputs(inputs) {
+            core.getInput = jest.fn(input => ({ ...runTaskInputs, ...inputs })[input] || '');
+        }
+
+        function expectTaskWaitMinutes(minutes) {
+            expect(core.setFailed).toHaveBeenCalledTimes(0);
+            expect(waitUntilTasksStopped).toHaveBeenCalledTimes(1);
+            expect(waitUntilTasksStopped).toHaveBeenNthCalledWith(
+                1,
+                expect.objectContaining({ maxWaitTime: minutes * 60 }),
+                expect.anything()
+            );
+        }
+
+        test('overrides wait-for-minutes for the task only', async () => {
+            mockInputs({
+                'service': 'service-456',
+                'wait-for-service-stability': 'true',
+                'wait-for-minutes': '10',
+                'run-task-wait-for-minutes': '60'
+            });
+            mockEcsDescribeServices
+                .mockImplementationOnce(() => Promise.resolve({
+                    failures: [],
+                    services: [{
+                        status: 'ACTIVE',
+                        deployments: [{ id: 'deployment-old-1', status: 'PRIMARY', rolloutState: 'COMPLETED' }]
+                    }]
+                }))
+                .mockImplementationOnce(() => Promise.resolve({
+                    failures: [],
+                    services: [{
+                        status: 'ACTIVE',
+                        deployments: [{ id: 'deployment-new-1', status: 'PRIMARY', rolloutState: 'COMPLETED' }]
+                    }]
+                }));
+
+            await run();
+
+            expectTaskWaitMinutes(60);
+            expect(waitUntilServicesStable).toHaveBeenNthCalledWith(
+                1,
+                expect.objectContaining({ maxWaitTime: 10 * 60 }),
+                expect.anything()
+            );
+        });
+
+        test('falls back to wait-for-minutes when not set', async () => {
+            mockInputs({ 'wait-for-minutes': '10' });
+            await run();
+            expectTaskWaitMinutes(10);
+        });
+
+        test('falls back to the default wait when neither input is set', async () => {
+            mockInputs({});
+            await run();
+            expectTaskWaitMinutes(EXPECTED_DEFAULT_WAIT_TIME);
+        });
+
+        test('is limited to 6 hours', async () => {
+            mockInputs({ 'run-task-wait-for-minutes': '1000' });
+            await run();
+            expectTaskWaitMinutes(6 * 60);
+        });
+    });
+
     test('run task in bridge network mode', async () => {
         core.getInput = jest
             .fn(input => {
